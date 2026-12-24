@@ -1,0 +1,11 @@
+{
+  "ollama": {
+    "base_url": "http://127.0.0.1:11434",
+    "model": "llama3.2:1b",
+    "timeout_seconds": 90
+  },
+  "memory": {
+    "database_path": "data/gady.sqlite3",
+    "max_history_messages": 20
+  }
+}
