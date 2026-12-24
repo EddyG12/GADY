@@ -9,8 +9,12 @@ from pathlib import Path
 class SQLiteMemoryStore:
     def __init__(self, database_path: str = "data/gady.sqlite3") -> None:
         self.database_path = database_path
-        if database_path != ":memory:":
+        self._memory_connection = None
+        if database_path == ":memory:":
+            self._memory_connection = sqlite3.connect(":memory:")
+        else:
             Path(database_path).parent.mkdir(parents=True, exist_ok=True)
+
         with self._connect() as connection:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS messages (
@@ -27,6 +31,8 @@ class SQLiteMemoryStore:
             """)
 
     def _connect(self) -> sqlite3.Connection:
+        if self._memory_connection is not None:
+            return self._memory_connection
         return sqlite3.connect(self.database_path)
 
     def add_message(self, conversation_id: str, role: str, content: str) -> None:
