@@ -6,5 +6,6 @@ venv/
 .env
 .pytest_cache/
 .coverage
+config/settings.json
 data/
 *.sqlite3
