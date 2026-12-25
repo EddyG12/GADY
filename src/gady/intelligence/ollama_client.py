@@ -14,11 +14,21 @@ class OllamaClient:
         model: str = "llama3.2:1b",
         timeout: int = 90,
     ) -> None:
+        if not base_url.startswith(("http://", "https://")):
+            raise ValueError("base_url debe usar HTTP o HTTPS")
+        if not model.strip():
+            raise ValueError("El modelo de Ollama no puede estar vacío")
+        if timeout < 1:
+            raise ValueError("timeout debe ser mayor que cero")
+
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout = timeout
 
     def chat(self, messages: list[dict[str, str]]) -> str:
+        if not messages:
+            raise ValueError("La conversación no puede estar vacía")
+
         payload = json.dumps({
             "model": self.model,
             "messages": messages,
@@ -35,16 +45,22 @@ class OllamaClient:
                 result = json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Ollama respondió HTTP {exc.code}: {detail}") from exc
+            raise RuntimeError(
+                f"Ollama respondió HTTP {exc.code}: {detail[:500]}"
+            ) from exc
         except URLError as exc:
             raise RuntimeError(
                 f"No se pudo conectar con Ollama en {self.base_url}: {exc.reason}"
             ) from exc
-        except TimeoutError as exc:
-            raise RuntimeError("La conexión con Ollama agotó el tiempo de espera") from exc
+        except (TimeoutError, OSError) as exc:
+            raise RuntimeError(
+                "La conexión con Ollama falló o agotó el tiempo de espera"
+            ) from exc
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise RuntimeError("Ollama devolvió una respuesta JSON no válida") from exc
 
         message = result.get("message", {})
-        content = message.get("content")
-        if not isinstance(content, str):
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str) or not content.strip():
             raise RuntimeError("La respuesta de Ollama no contiene texto válido")
-        return content
+        return content.strip()
