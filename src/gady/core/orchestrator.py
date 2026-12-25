@@ -1,18 +1,19 @@
 """Orquestador conversacional inicial."""
 
-from gady.intelligence.ollama_client import OllamaClient
+from gady.intelligence.base import ChatProvider
 from gady.memory.sqlite_store import SQLiteMemoryStore
 
 
 class GadyOrchestrator:
     def __init__(
         self,
-        ollama: OllamaClient,
+        ollama: ChatProvider,
         memory: SQLiteMemoryStore,
         max_history_messages: int = 20,
     ) -> None:
         if max_history_messages < 1:
             raise ValueError("max_history_messages debe ser mayor que cero")
+        # Se conserva el nombre del argumento para no romper integraciones existentes.
         self.ollama = ollama
         self.memory = memory
         self.max_history_messages = max_history_messages
@@ -28,7 +29,7 @@ class GadyOrchestrator:
         messages = history + [{"role": "user", "content": prompt}]
         answer = self.ollama.chat(messages).strip()
         if not answer:
-            raise RuntimeError("Ollama devolvió una respuesta vacía")
+            raise RuntimeError("El proveedor devolvió una respuesta vacía")
 
         self.memory.add_message(conversation_id, "user", prompt)
         self.memory.add_message(conversation_id, "assistant", answer)
