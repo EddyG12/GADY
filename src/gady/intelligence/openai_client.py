@@ -66,15 +66,25 @@ class OpenAIClient:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise RuntimeError("OpenAI devolvió una respuesta JSON no válida") from exc
 
+        if not isinstance(result, dict):
+            raise RuntimeError("OpenAI devolvió una estructura de respuesta no válida")
+
         answer = result.get("output_text")
         if isinstance(answer, str) and answer.strip():
             return answer.strip()
 
         text_parts: list[str] = []
-        for item in result.get("output", []):
+        output_items = result.get("output", [])
+        if not isinstance(output_items, list):
+            raise RuntimeError("OpenAI devolvió una lista de resultados no válida")
+
+        for item in output_items:
             if not isinstance(item, dict) or item.get("type") != "message":
                 continue
-            for content in item.get("content", []):
+            content_items = item.get("content", [])
+            if not isinstance(content_items, list):
+                continue
+            for content in content_items:
                 if (
                     isinstance(content, dict)
                     and content.get("type") == "output_text"
