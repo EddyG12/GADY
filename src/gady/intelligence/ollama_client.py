@@ -59,6 +59,9 @@ class OllamaClient:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise RuntimeError("Ollama devolvió una respuesta JSON no válida") from exc
 
+        if not isinstance(result, dict):
+            raise RuntimeError("Ollama devolvió una estructura de respuesta no válida")
+
         message = result.get("message", {})
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str) or not content.strip():
